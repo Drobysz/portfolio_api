@@ -1,0 +1,674 @@
+openapi: 3.1.0
+info:
+  title: Portfolio Admin API
+  version: 1.0.0
+  description: REST API for public portfolio content and protected admin CRUD.
+servers:
+  - url: http://127.0.0.1:8000/api
+    description: Local Laravel API
+tags:
+  - name: Auth
+  - name: Public Projects
+  - name: Public Stacks
+  - name: Admin Users
+  - name: Admin Projects
+  - name: Admin Stacks
+security:
+  - sanctumBearer: []
+paths:
+  /projects:
+    get:
+      tags: [Public Projects]
+      security: []
+      summary: List published projects
+      parameters:
+        - in: query
+          name: stack
+          schema:
+            type: string
+          description: Stack name or id.
+      responses:
+        "200":
+          description: All published projects.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Project"
+  /projects/{project}:
+    get:
+      tags: [Public Projects]
+      security: []
+      summary: Show one published project by slug or id
+      parameters:
+        - $ref: "#/components/parameters/ProjectPath"
+      responses:
+        "200":
+          description: Project.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Project"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /stacks:
+    get:
+      tags: [Public Stacks]
+      security: []
+      summary: List stacks
+      responses:
+        "200":
+          description: Stacks ordered by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Stack"
+  /stacks/{stack}:
+    get:
+      tags: [Public Stacks]
+      security: []
+      summary: Show one stack by id
+      parameters:
+        - $ref: "#/components/parameters/StackPath"
+      responses:
+        "200":
+          description: Stack.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Stack"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /admin/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Login as administrator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+      responses:
+        "200":
+          description: Bearer token and user.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                      user:
+                        $ref: "#/components/schemas/User"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke current token
+      responses:
+        "200":
+          description: Logged out.
+  /admin/me:
+    get:
+      tags: [Auth]
+      summary: Get current administrator
+      responses:
+        "200":
+          description: Current admin.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/User"
+  /admin/users:
+    get:
+      tags: [Admin Users]
+      summary: List administrators
+      responses:
+        "200":
+          description: Paginated administrators.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedUsers"
+    post:
+      tags: [Admin Users]
+      summary: Create administrator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserWrite"
+      responses:
+        "201":
+          description: Created administrator.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/User"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/users/{user}:
+    get:
+      tags: [Admin Users]
+      summary: Show administrator
+      parameters:
+        - $ref: "#/components/parameters/UserPath"
+      responses:
+        "200":
+          description: Administrator.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/User"
+    patch:
+      tags: [Admin Users]
+      summary: Update administrator
+      parameters:
+        - $ref: "#/components/parameters/UserPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserWrite"
+      responses:
+        "200":
+          description: Updated administrator.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/User"
+    delete:
+      tags: [Admin Users]
+      summary: Delete administrator
+      parameters:
+        - $ref: "#/components/parameters/UserPath"
+      responses:
+        "204":
+          description: Deleted.
+        "422":
+          description: Last administrator cannot be deleted.
+  /admin/projects:
+    get:
+      tags: [Admin Projects]
+      summary: List all projects
+      responses:
+        "200":
+          description: Paginated projects.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedProjects"
+    post:
+      tags: [Admin Projects]
+      summary: Create project with optional images
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ProjectWrite"
+      responses:
+        "201":
+          description: Created project.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Project"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/projects/{project}:
+    get:
+      tags: [Admin Projects]
+      summary: Show project
+      parameters:
+        - $ref: "#/components/parameters/AdminProjectPath"
+      responses:
+        "200":
+          description: Project.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Project"
+    post:
+      tags: [Admin Projects]
+      summary: Update project with multipart form data
+      description: Alias for multipart updates from browsers. PATCH is also available for JSON/text-only updates.
+      parameters:
+        - $ref: "#/components/parameters/AdminProjectPath"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ProjectWrite"
+      responses:
+        "200":
+          description: Updated project.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Project"
+    patch:
+      tags: [Admin Projects]
+      summary: Update project
+      parameters:
+        - $ref: "#/components/parameters/AdminProjectPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectWrite"
+      responses:
+        "200":
+          description: Updated project.
+    delete:
+      tags: [Admin Projects]
+      summary: Delete project
+      parameters:
+        - $ref: "#/components/parameters/AdminProjectPath"
+      responses:
+        "204":
+          description: Deleted.
+  /admin/stacks:
+    get:
+      tags: [Admin Stacks]
+      summary: List stacks
+      responses:
+        "200":
+          description: Paginated stacks.
+    post:
+      tags: [Admin Stacks]
+      summary: Create stack
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackWrite"
+      responses:
+        "201":
+          description: Created stack.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Stack"
+  /admin/stacks/{stack}:
+    get:
+      tags: [Admin Stacks]
+      summary: Show stack
+      parameters:
+        - $ref: "#/components/parameters/StackPath"
+      responses:
+        "200":
+          description: Stack.
+    patch:
+      tags: [Admin Stacks]
+      summary: Update stack
+      parameters:
+        - $ref: "#/components/parameters/StackPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackWrite"
+      responses:
+        "200":
+          description: Updated stack.
+    delete:
+      tags: [Admin Stacks]
+      summary: Delete stack
+      parameters:
+        - $ref: "#/components/parameters/StackPath"
+      responses:
+        "204":
+          description: Deleted.
+components:
+  securitySchemes:
+    sanctumBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum token
+  parameters:
+    ProjectPath:
+      in: path
+      name: project
+      required: true
+      schema:
+        type: string
+      description: Project slug or numeric id.
+    AdminProjectPath:
+      in: path
+      name: project
+      required: true
+      schema:
+        type: integer
+      description: Project id.
+    StackPath:
+      in: path
+      name: stack
+      required: true
+      schema:
+        type: integer
+      description: Stack id.
+    UserPath:
+      in: path
+      name: user
+      required: true
+      schema:
+        type: integer
+      description: User id.
+  responses:
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ValidationError:
+      description: Validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationError"
+  schemas:
+    User:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id:
+          type: integer
+        project_id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [admin]
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+    UserWrite:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          description: Required on create, optional on update.
+        password_confirmation:
+          type: string
+          format: password
+        role:
+          type: string
+          enum: [admin]
+    Stack:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          example: front-end
+        technologies:
+          type: string
+          nullable: true
+          example: react, tailwind, sass, framer-motion
+        project_id:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+    StackWrite:
+      type: object
+      required: [project_id, name]
+      properties:
+        project_id:
+          type: integer
+        name:
+          type: string
+        technologies:
+          type: string
+          nullable: true
+          example: react, tailwind, sass, framer-motion
+    Project:
+      type: object
+      required: [id, title, slug, sort_order, is_published]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        period:
+          type: string
+          nullable: true
+        tag:
+          type: string
+          nullable: true
+          example: pet-project
+        short_description:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        cover_image_path:
+          type: string
+          nullable: true
+          example: covers/1/my-portfolio-app-cover.webp
+        cover_image_url:
+          type: string
+          nullable: true
+        project_image_path:
+          type: string
+          nullable: true
+          example: project/1/my-portfolio-app-project.webp
+        project_image_url:
+          type: string
+          nullable: true
+        project_url:
+          type: string
+          nullable: true
+        repository_url:
+          type: string
+          nullable: true
+        sort_order:
+          type: integer
+        is_published:
+          type: boolean
+        stacks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Stack"
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+    ProjectWrite:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+          nullable: true
+        period:
+          type: string
+          nullable: true
+        tag:
+          type: string
+          nullable: true
+          example: pet-project
+        short_description:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        project_url:
+          type: string
+          nullable: true
+        repository_url:
+          type: string
+          nullable: true
+        sort_order:
+          type: integer
+          default: 0
+        is_published:
+          type: boolean
+          default: false
+        stacks:
+          description: JSON array of project-local stack objects in multipart requests.
+          oneOf:
+            - type: array
+              items:
+                type: object
+                required: [name]
+                properties:
+                  name:
+                    type: string
+                    example: front-end
+                  technologies:
+                    type: string
+                    nullable: true
+                    example: react, tailwind, sass, framer-motion
+                  sort_order:
+                    type: integer
+            - type: string
+              example: '[{"name":"front-end","technologies":"react, tailwind, sass, framer-motion"}]'
+        cover:
+          type: string
+          format: binary
+          description: Image, max 20 MB.
+        project:
+          type: string
+          format: binary
+          description: Image, max 20 MB.
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    PaginationLinks:
+      type: object
+      additionalProperties: true
+    PaginationMeta:
+      type: object
+      additionalProperties: true
+    PaginatedProjects:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+        links:
+          $ref: "#/components/schemas/PaginationLinks"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+    PaginatedUsers:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        links:
+          $ref: "#/components/schemas/PaginationLinks"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
